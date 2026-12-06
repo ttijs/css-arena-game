@@ -110,7 +110,7 @@ const L=[
  sol:'#veld {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n}',
  chk:r=>{const[a,b]=midden(r.querySelector('#speler')),[c,d]=midden(r.querySelector('#veld'));return Math.hypot(a-c,b-d)<6?null:'Nog niet precies in het midden (horizontaal én verticaal).'}},
 {t:'Level 4 – Op de kop',spel:spel4,
- x:'⚠️ De vijanden (<code>.vijand</code>) kruipen één voor één naar je toe. Elke vijand die jou raakt kost een leven ❤️ en <b>10 punten</b>. Raakt de 4e vijand je, dan is het <b>game over</b>! Draai ze <b>op de kop</b> (180 graden, met <code>transform: rotate()</code>): dan zijn ze onschuldig en worden ze wit, als dood. Jouw eigen speler (<code>#speler</code>) mag <b>niet</b> draaien. Het gezichtje wijst de bovenkant aan. Wees snel!',
+ x:'⚠️ De vijanden (<code>.vijand</code>) kruipen één voor één naar je toe. Elke vijand die jou raakt kost een leven ❤️ en <b>10 punten</b>. Raakt de 4e vijand je, dan is het <b>game over</b> en kost elke nieuwe poging <b>25 punten</b>! Draai ze <b>op de kop</b> (180 graden, met <code>transform: rotate()</code>): dan zijn ze onschuldig en worden ze wit, als dood. Jouw eigen speler (<code>#speler</code>) mag <b>niet</b> draaien. Het gezichtje wijst de bovenkant aan. Wees snel!',
  html:'<div class="hud"></div><div class="rij">'+V+V+'<div id="speler"></div>'+V+V+'</div>',css:'.rij{justify-content:space-between;padding:0 12px;gap:24px}.vijand{flex:none}',
  start:'',
  hint:'Selecteer met de klasse .vijand, niet met div, anders draait jouw speler ook mee. Gebruik rotate(180deg).',
@@ -118,7 +118,7 @@ const L=[
  chk:r=>{const s=r.querySelector('#speler');if(draait(s))return'Jouw eigen speler draait ook! Selecteer alleen de vijanden.';
   return[...r.querySelectorAll('.vijand')].every(onschuldig)?null:'Nog niet alle vijanden staan op de kop (180 graden).'}},
 {t:'Level 5 – Even of oneven',spel:spel5,
- x:'⚠️ De vijanden zakken langzaam naar beneden, recht op jou af! Laat alle vijanden met een <b>even nummer</b> (2, 4 en 6) verdwijnen, met <code>opacity: 0</code> of <code>display: none</code>. Lukt dat, dan schrikken de oneven vijanden zich rot en vluchten ze weg. Jouw speler moet zichtbaar blijven.',
+ x:'⚠️ De vijanden zakken langzaam naar beneden, recht op jou af: eerst de even nummers, daarna de oneven. Bereiken ze jou, dan is het game over (−25 punten per nieuwe poging). Laat alle vijanden met een <b>even nummer</b> (2, 4 en 6) verdwijnen, met <code>opacity: 0</code> of <code>display: none</code>. Lukt dat, dan schrikken de oneven vijanden zich rot en vluchten ze weg. Jouw speler moet zichtbaar blijven.',
  html:'<div class="rij">'+[1,2,3,4,5,6].map(n=>'<div class="vijand">'+n+'</div>').join('')+'</div><div id="speler"></div>',
  css:'.arena{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 0 18px;box-sizing:border-box}.rij{height:auto}.vijand{align-items:flex-end;padding-bottom:2px}',
  start:'',
@@ -131,7 +131,7 @@ const L=[
    if(!(i%2)&&!z)return'Vijand '+(i+1)+' had zichtbaar moeten blijven.'}
   return null}},
 {t:'Level 6 – Eindbaas: de muur',spel:spel6,
- x:'⚠️ Vijf gekleurde vijanden, elk met een eigen id (<code>#vijand1</code> t/m <code>#vijand5</code>), lopen één voor één naar het <b>gat in de muur</b>. Glipt er één doorheen, dan pakt hij jou! Maak <b>alle vijanden hoger dan het gat</b> (64px), zodat ze er niet meer door passen.<br>💡 Tip: selectors gescheiden door een komma krijgen allemaal dezelfde CSS-instructie, bijvoorbeeld <code>#vijand1, #vijand2, #vijand3, ... { height: 80px; }</code>',
+ x:'⚠️ Vijf gekleurde vijanden, elk met een eigen id (<code>#vijand1</code> t/m <code>#vijand5</code>), lopen één voor één naar het <b>gat in de muur</b>. Glipt er één doorheen, dan pakt hij jou: game over (−25 punten per nieuwe poging)! Maak <b>alle vijanden hoger dan het gat</b> (64px), zodat ze er niet meer door passen.<br>💡 Tip: selectors gescheiden door een komma krijgen allemaal dezelfde CSS-instructie, bijvoorbeeld <code>#vijand1, #vijand2, #vijand3, ... { height: 80px; }</code>',
  html:'<div class="muur" id="muurBoven"></div><div class="muur" id="muurOnder"></div><div id="speler"></div>'+[1,2,3,4,5].map(n=>'<div id="vijand'+n+'" data-v>'+n+'</div>').join(''),
  css:'.muur{position:absolute;left:58%;width:22px;height:calc(50% - 32px);background:repeating-linear-gradient(#57534e 0 2px,transparent 2px 14px),#a8a29e;box-shadow:inset -4px 0 #78716c}#muurBoven{top:0;border-radius:0 0 4px 4px}#muurOnder{bottom:0;border-radius:4px 4px 0 0}'
   +'#speler{position:absolute;right:24px;top:50%;margin-top:-24px}[data-v]{position:absolute;left:0;top:50%;z-index:2;translate:-80px -50%;align-items:flex-end;padding-bottom:2px}[data-v].zoekt{z-index:1}'
@@ -158,6 +158,7 @@ function dots(){
  $('#dots').innerHTML=L.map((l,i)=>'<button class="d'+(i===S.lvl?' cur':'')+(S.done[i]?' ok':'')+'"'+(i>maxLvl()?' disabled':'')+' data-i="'+i+'" aria-label="Level '+(i+1)+'">'+(S.done[i]&&i!==S.lvl?'✓':i+1)+'</button>').join('');
  $('#sc').textContent=S.done.reduce((a,b)=>a+b,0)+' / '+L.length*100}
 let raf=0,run=0,straf=0;
+const GO_STRAF=25;/* strafpunten per game over */
 const gat=r=>r.querySelector('#muurOnder').getBoundingClientRect().top-r.querySelector('#muurBoven').getBoundingClientRect().bottom;
 /* animatie-lus die stopt zodra een ander level geladen wordt */
 function lus(stap){
@@ -165,7 +166,9 @@ function lus(stap){
  const f=t=>{if(my!==run)return;const dt=Math.min((t-t0)/1000,.1);t0=t;stap(dt);raf=requestAnimationFrame(f)};
  raf=requestAnimationFrame(f)}
 function gameOver(tekst,opnieuw){
- const my=run,sp=root.querySelector('#speler');sp.classList.add('af');msg('💥 '+tekst+' Nieuwe poging…','err');
+ const my=run,sp=root.querySelector('#speler');sp.classList.add('af');straf+=GO_STRAF;
+ const max=Math.max(10,(hn===0?100:hn===1?75:25)-straf);
+ msg('💥 '+tekst+' −'+GO_STRAF+' punten. Nieuwe poging… (je kunt nog max. '+max+' punten halen)','err');
  setTimeout(()=>{if(my!==run)return;sp.classList.remove('af');msg('');opnieuw()},2400)}
 function plop(el,tekst){
  const a=root.querySelector('.arena'),ar=a.getBoundingClientRect(),r=el.getBoundingClientRect(),p=document.createElement('div');
@@ -176,13 +179,13 @@ function plop(el,tekst){
 function spel4(){
  const sp=root.querySelector('#speler'),hud=root.querySelector('.hud'),vs=[...root.querySelectorAll('.vijand')];
  const volgorde=[1,2,0,3];/* binnenste vijanden eerst */
- let st,levens,af;
+ let st,levens,af,treffers=0;
  const hart=()=>{hud.innerHTML='❤️'.repeat(levens)+'🖤'.repeat(4-levens)+(straf?'<b>−'+straf+' punten</b>':'')};
  const start=()=>{
-  levens=4;af=false;hart();
+  levens=4;af=false;straf-=treffers*10;treffers=0;hart();
   vs.forEach(v=>{v.classList.remove('geraakt');v.style.translate=''});
   const sx=midden(sp)[0];
-  st=vs.map((v,i)=>{const x=midden(v)[0],d=Math.abs(x-sx)-44;return{v,dir:x<sx?1:-1,off:0,wacht:3+volgorde.indexOf(i)*6,snel:Math.max(d,10)/10,weg:false}})};
+  st=vs.map((v,i)=>{const x=midden(v)[0],d=Math.abs(x-sx)-44;return{v,dir:x<sx?1:-1,off:0,wacht:3+volgorde.indexOf(i)*9,snel:Math.max(d,10)/16,weg:false}})};
  start();
  lus(dt=>{
   if(af)return;const px=midden(sp)[0];
@@ -193,24 +196,24 @@ function spel4(){
    o.wacht-=dt;if(o.wacht>0)continue;
    o.off+=o.snel*dt;o.v.style.translate=o.dir*o.off+'px 0';
    if(Math.abs(midden(o.v)[0]-px)<44){
-    o.weg=true;o.v.classList.add('geraakt');levens--;straf+=10;hart();plop(o.v,'−10');
+    o.weg=true;o.v.classList.add('geraakt');levens--;treffers++;straf+=10;hart();plop(o.v,'−10');
     sp.classList.add('au');setTimeout(()=>sp.classList.remove('au'),350);
     if(levens>0)msg('💥 Au! Een vijand raakte je: −10 punten. Nog '+levens+(levens>1?' levens.':' leven!'),'err');
-    else{af=true;gameOver('Game over! Alle 4 vijanden hebben je geraakt.',start)}}}})}
+    else{af=true;straf-=treffers*10;treffers=0;gameOver('Game over! Alle 4 vijanden hebben je geraakt.',start);hart()}}}})}
 
 /* Level 5: vijanden zakken naar beneden; bij de juiste code vluchten de oneven vijanden bang naar boven */
 function spel5(l){
  const sp=root.querySelector('#speler'),vs=[...root.querySelectorAll('.vijand')];
- let st,af,wacht,gemeld=false;
- const start=()=>{af=false;wacht=3;st=vs.map(v=>{v.classList.remove('bang');v.style.translate='';return{v,y:0}})};
+ let st,af,gemeld=false;
+ const start=()=>{af=false;st=vs.map((v,i)=>{v.classList.remove('bang');v.style.translate='';return{v,y:0,wacht:i%2?3:15}})};/* even nummers eerst, oneven later */
  start();
  lus(dt=>{
-  if(af)return;wacht-=dt;
+  if(af)return;
   const goed=l.chk(root)===null,top=sp.getBoundingClientRect().top;
   st.forEach((o,i)=>{
    const bang=goed&&i%2===0;o.v.classList.toggle('bang',bang);
    if(bang)o.y=Math.max(o.y-18*dt,-110);
-   else if(!goed&&wacht<=0)o.y+=5*dt;
+   else if(!goed&&(o.wacht-=dt)<=0)o.y+=3.5*dt;
    o.v.style.translate='0 '+o.y+'px';
    if(!af&&!bang&&zichtbaar(o.v)&&o.v.getBoundingClientRect().bottom>=top-2){af=true;gameOver('Game over! Vijand '+(i+1)+' heeft je bereikt.',start)}});
   if(!goed)gemeld=false;
@@ -222,7 +225,7 @@ function spel6(){
  const vs=[...root.querySelectorAll('[data-v]')];
  let st,af,gemeld;
  const zet=o=>{o.v.style.translate=o.x+'px calc(-50% + '+o.y+'px)';o.v.classList.toggle('zoekt',o.s==='zoek'||o.s==='terug')};
- const start=()=>{af=false;gemeld=false;st=vs.map((v,i)=>({v,x:-80,y:0,s:'wacht',t:2+i*4.5,fase:0,door:false}));st.forEach(zet)};
+ const start=()=>{af=false;gemeld=false;st=vs.map((v,i)=>({v,x:-80,y:0,s:'wacht',t:2+i*6.5,fase:0,door:false}));st.forEach(zet)};
  start();
  lus(dt=>{
   if(af)return;
@@ -231,7 +234,7 @@ function spel6(){
    const w=o.v.offsetWidth,h=o.v.offsetHeight,past=h<=g+1;
    if(o.s==='wacht'){o.t-=dt;if(o.t<=0)o.s='loop'}
    else if(o.s==='loop'){
-    const nx=o.x+28*dt;
+    const nx=o.x+18*dt;
     if(!o.door&&nx+w>wl-2){if(past){o.door=true;o.x=nx}else{o.s='zoek';o.fase=0;o.x=wl-w-8}}
     else o.x=nx;
     if(o.door&&o.x+w>=sl+6){af=true;zet(o);gameOver('Game over! #'+o.v.id+' is door het gat geglipt.',start);return}}
