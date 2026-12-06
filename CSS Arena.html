@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CSS Arena</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f4f5fa;--card:#fff;--tx:#1b1f2a;--mut:#667085;--bd:#dde1ea;--ac:#4f46e5;--actx:#fff;--ok:#15803d;--err:#b91c1c;--ed:#0f172a;--edtx:#e2e8f0;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1117;--card:#171b24;--tx:#e8eaf0;--mut:#98a2b3;--bd:#2a3140;--ac:#818cf8;--actx:#0e1117;--ok:#4ade80;--err:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1117;--card:#171b24;--tx:#e8eaf0;--mut:#98a2b3;--bd:#2a3140;--ac:#818cf8;--actx:#0e1117;--ok:#4ade80;--err:#f87171;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:1.5rem}h2{margin:0 0 4px;font-size:1.15rem}
+.sc{color:var(--mut)}.sc b{color:var(--tx)}
+#dots{display:flex;gap:8px;margin:12px 0}
+.d{width:38px;height:38px;border-radius:50%;border:2px solid var(--bd);background:var(--card);color:var(--tx);font-weight:700;cursor:pointer}
+.d.ok{border-color:var(--ok);color:var(--ok)}.d.cur{background:var(--ac);border-color:var(--ac);color:var(--actx)}.d:disabled{opacity:.4;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;min-width:0}
+#lx{margin:0 0 12px}code{background:var(--bg);padding:1px 6px;border-radius:5px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+#arena{height:260px;border-radius:10px;overflow:hidden;border:1px solid var(--bd)}
+label{font-weight:600;display:block;margin-bottom:6px}
+textarea{width:100%;height:220px;box-sizing:border-box;background:var(--ed);color:var(--edtx);border:1px solid var(--bd);border-radius:10px;padding:12px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical;tab-size:2}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button{font:inherit}.btns button,#nx{padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+.pri,#nx{background:var(--ac)!important;color:var(--actx)!important;border-color:var(--ac)!important;font-weight:600}
+#msg{min-height:1.5em;font-weight:600}#msg.ok{color:var(--ok)}#msg.err{color:var(--err)}
+#hintbox{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:10px;margin:8px 0 0;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>🎮 CSS Arena</h1><div class="sc">Score: <b id="sc">0</b></div></header>
+<nav id="dots" aria-label="Levels"></nav>
+<div class="grid">
+<section class="card"><h2 id="lt"></h2><p id="lx"></p><div id="arena"></div></section>
+<section class="card">
+<label for="css">Jouw CSS <small style="font-weight:400;color:var(--mut)">(Ctrl+Enter = controleren)</small></label>
+<textarea id="css" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div class="btns"><button id="go" class="pri">Controleer ✓</button><button id="hb">💡 Hint</button><button id="rs">↺ Reset</button></div>
+<div id="msg" role="status"></div>
+<button id="nx" hidden style="margin-top:8px">Volgend level →</button>
+<pre id="hintbox" hidden></pre>
+</section>
+</div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const cs=e=>getComputedStyle(e);
+const rgb=c=>(c.match(/[\d.]+/g)||[0,0,0]).map(Number);
+const draait=e=>{const s=cs(e);return(s.transform!=='none'&&s.transform!=='matrix(1, 0, 0, 1, 0, 0)')||(s.rotate&&s.rotate!=='none'&&s.rotate!=='0deg')||s.animationName!=='none'};
+const zichtbaar=e=>{const s=cs(e);return s.display!=='none'&&s.visibility!=='hidden'&&+s.opacity>0.05};
+const midden=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+const binnen=(a,b)=>{const[x,y]=midden(a),r=b.getBoundingClientRect();return x>r.left&&x<r.right&&y>r.top&&y<r.bottom};
+const hoek=e=>{const s=cs(e);let a=0;const m=s.transform.match(/matrix\(([^)]+)\)/);if(m){const p=m[1].split(',').map(Number);a+=Math.atan2(p[1],p[0])*180/Math.PI}if(s.rotate&&s.rotate!=='none')a+=parseFloat(s.rotate)||0;return((a%360)+360)%360};
+const onschuldig=e=>Math.abs(hoek(e)-180)<8;
+
+const BASIS=`.arena{position:relative;height:260px;background:#1e293b;contain:paint;font:600 14px system-ui;color:#fff}
+#speler{position:relative;width:48px;height:48px;border-radius:50%;background:#3b82f6;box-shadow:0 0 0 3px #fff8}
+#speler::before{content:"";position:absolute;top:16px;left:50%;margin-left:-10px;width:6px;height:6px;border-radius:50%;background:#0f172a;box-shadow:14px 0 0 #0f172a}
+#speler::after{content:"";position:absolute;box-sizing:border-box;top:25px;left:50%;margin-left:-10px;width:20px;height:11px;border:3px solid #0f172a;border-top:0;border-radius:0 0 20px 20px}
+.vijand{position:relative;box-sizing:border-box;width:48px;height:48px;border-radius:8px;background:#ef4444;display:flex;align-items:center;justify-content:center}
+.vijand::before{content:"";position:absolute;top:9px;left:50%;margin-left:-14px;width:28px;height:9px;background:linear-gradient(to top right,#fff 50%,transparent 50%) 0 0/11px 100% no-repeat,linear-gradient(to top left,#fff 50%,transparent 50%) 100% 0/11px 100% no-repeat}
+.vijand::after{content:"";position:absolute;box-sizing:border-box;top:22px;left:50%;margin-left:-11px;width:22px;height:8px;background:linear-gradient(#fff,#fff) 0 0/100% 3px no-repeat,#450a0a;border:2px solid #fff;border-top:0;border-radius:0 0 14px 14px;transform:rotate(-5deg)}
+#doel{position:absolute;right:28px;bottom:28px;width:84px;height:84px;box-sizing:border-box;border:3px dashed #facc15;border-radius:12px}
+#veld{height:100%;box-sizing:border-box;border:3px dashed #facc15;border-radius:12px}
+.rij{display:flex;gap:16px;justify-content:center;align-items:center;height:100%}
+#speler.af{opacity:.35;filter:grayscale(1)}
+.vijand.dood{background:#f8fafc!important;color:#64748b}
+.vijand.dood::before{background:linear-gradient(to top right,#94a3b8 50%,transparent 50%) 0 0/11px 100% no-repeat,linear-gradient(to top left,#94a3b8 50%,transparent 50%) 100% 0/11px 100% no-repeat}
+.vijand.dood::after{border-color:#94a3b8;background:linear-gradient(#94a3b8,#94a3b8) 0 0/100% 3px no-repeat,#cbd5e1}`;
+const V='<div class="vijand"></div>';
+
+/* Voeg hier eigen levels toe: t=titel, x=opdracht (HTML), html=arena, css=extra basis-CSS,
+   start=beginwaarde editor, hint, sol=oplossing, chk(root) => null (goed) of foutmelding */
+const L=[
+{t:'Level 1 – Kleur bekennen',
+ x:'Jouw karakter is de blauwe bol met id <code>speler</code>. Geef hem een <b>groene</b> achtergrondkleur.',
+ html:'<div id="speler"></div>',css:'.arena{display:grid;place-items:center}',
+ start:'#speler {\n  \n}',
+ hint:'Selecteer een id met #speler en gebruik de eigenschap background-color.',
+ sol:'#speler {\n  background-color: green;\n}',
+ chk:r=>{const[R,G,B]=rgb(cs(r.querySelector('#speler')).backgroundColor);return G>R+40&&G>B+40?null:'De speler is nog niet groen.'}},
+{t:'Level 2 – Op je plek',
+ x:'Verplaats <code>#speler</code> naar het <b>gele vak</b> rechtsonder (id <code>doel</code>). Gebruik positionering.',
+ html:'<div id="speler"></div><div id="doel"></div>',css:'',
+ start:'/* Tip: de arena heeft position: relative */\n#speler {\n  \n}',
+ hint:'Gebruik position: absolute; en daarna left/top of right/bottom.',
+ sol:'#speler {\n  position: absolute;\n  right: 46px;\n  bottom: 46px;\n}',
+ chk:r=>binnen(r.querySelector('#speler'),r.querySelector('#doel'))?null:'Jouw speler staat nog niet in het gele vak.'},
+{t:'Level 3 – Precies in het midden',
+ x:'Zet <code>#speler</code> precies in het <b>midden</b> van <code>#veld</code> (het stippellijn-vak). Dit kan zonder position!',
+ html:'<div id="veld"><div id="speler"></div></div>',css:'',
+ start:'#veld {\n  \n}',
+ hint:'Maak van #veld een flex-container: display: flex; met justify-content en align-items.',
+ sol:'#veld {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n}',
+ chk:r=>{const[a,b]=midden(r.querySelector('#speler')),[c,d]=midden(r.querySelector('#veld'));return Math.hypot(a-c,b-d)<6?null:'Nog niet precies in het midden (horizontaal én verticaal).'}},
+{t:'Level 4 – Op de kop',aanval:true,
+ x:'⚠️ De vijanden (<code>.vijand</code>) kruipen langzaam naar je toe. Raken ze jouw speler, dan ben je af! Draai ze <b>op de kop</b> (180 graden, met <code>transform: rotate()</code>): dan zijn ze onschuldig en worden ze wit, als dood. Jouw eigen speler (<code>#speler</code>) mag <b>niet</b> draaien. Het gezichtje wijst de bovenkant aan. Wees snel!',
+ html:'<div class="rij">'+V+V+'<div id="speler"></div>'+V+V+'</div>',css:'.rij{justify-content:space-between;padding:0 12px;gap:24px}.vijand{flex:none}',
+ start:'',
+ hint:'Selecteer met de klasse .vijand, niet met div, anders draait jouw speler ook mee. Gebruik rotate(180deg).',
+ sol:'.vijand {\n  transform: rotate(180deg);\n}',
+ chk:r=>{const s=r.querySelector('#speler');if(draait(s))return'Jouw eigen speler draait ook! Selecteer alleen de vijanden.';
+  return[...r.querySelectorAll('.vijand')].every(onschuldig)?null:'Nog niet alle vijanden staan op de kop (180 graden).'}},
+{t:'Level 5 – Even of oneven',
+ x:'Laat alle vijanden met een <b>even nummer</b> (2, 4 en 6) verdwijnen. De andere vijanden en jouw speler blijven zichtbaar.',
+ html:'<div class="rij">'+[1,2,3,4,5,6].map(n=>'<div class="vijand">'+n+'</div>').join('')+'</div><div id="speler"></div>',
+ css:'.arena{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px}.rij{height:auto}.vijand{align-items:flex-end;padding-bottom:2px}',
+ start:'',
+ hint:'Gebruik de pseudo-klasse :nth-child(even) op .vijand, met opacity: 0.',
+ sol:'.vijand:nth-child(even) {\n  opacity: 0;\n}',
+ chk:r=>{if(!zichtbaar(r.querySelector('#speler')))return'Oeps, jouw eigen speler is verdwenen! Wees specifieker met je selector.';
+  const v=[...r.querySelectorAll('.vijand')];
+  for(let i=0;i<v.length;i++){const z=zichtbaar(v[i]);
+   if(i%2&&z)return'Vijand '+(i+1)+' is nog zichtbaar.';
+   if(!(i%2)&&!z)return'Vijand '+(i+1)+' had zichtbaar moeten blijven.'}
+  return null}},
+{t:'Level 6 – Eindbaas',
+ x:'Zet <code>#speler</code> in het <b>gele vak</b>, laat alle vijanden <b>draaien</b> én maak ze minstens <b>80px breed</b>. Jouw speler mag níet draaien.',
+ html:'<div id="doel"></div><div class="rij">'+V+V+V+'<div id="speler"></div></div>',css:'',
+ start:'',
+ hint:'Combineer wat je geleerd hebt: .vijand { width; transform } en #speler { position; right/bottom }.',
+ sol:'.vijand {\n  width: 80px;\n  transform: rotate(30deg);\n}\n#speler {\n  position: absolute;\n  right: 46px;\n  bottom: 46px;\n}',
+ chk:r=>{const s=r.querySelector('#speler');
+  if(!zichtbaar(s))return'Jouw speler is verdwenen.';
+  if(draait(s))return'Jouw eigen speler draait ook!';
+  const v=[...r.querySelectorAll('.vijand')];
+  if(!v.every(draait))return'Niet alle vijanden draaien.';
+  if(!v.every(e=>parseFloat(cs(e).width)>=79))return'Maak de vijanden minstens 80px breed.';
+  return binnen(s,r.querySelector('#doel'))?null:'Jouw speler staat nog niet in het gele vak.'}}
+];
+
+let S={done:L.map(()=>0),lvl:0},hn=0;
+try{const j=JSON.parse(localStorage.getItem('cssarena')||'null');if(j&&j.done&&j.done.length===L.length)S=j}catch(e){}
+const save=()=>{try{localStorage.setItem('cssarena',JSON.stringify(S))}catch(e){}};
+const root=$('#arena').attachShadow({mode:'open'});
+const maxLvl=()=>{const i=S.done.findIndex(v=>!v);return i<0?L.length-1:i};
+const apply=()=>{root.getElementById('u').textContent=$('#css').value};
+function msg(t,c){$('#msg').textContent=t;$('#msg').className=c||''}
+function dots(){
+ $('#dots').innerHTML=L.map((l,i)=>'<button class="d'+(i===S.lvl?' cur':'')+(S.done[i]?' ok':'')+'"'+(i>maxLvl()?' disabled':'')+' data-i="'+i+'" aria-label="Level '+(i+1)+'">'+(S.done[i]&&i!==S.lvl?'✓':i+1)+'</button>').join('');
+ $('#sc').textContent=S.done.reduce((a,b)=>a+b,0)+' / '+L.length*100}
+let raf=0,run=0;
+function aanval(){
+ const my=run,sp=root.querySelector('#speler'),vs=[...root.querySelectorAll('.vijand')];
+ const sx=midden(sp)[0],st=vs.map(v=>({v,dir:midden(v)[0]<sx?1:-1,off:0}));
+ const dmin=Math.min(...st.map(o=>Math.abs(midden(o.v)[0]-sx)))-44;
+ const snel=Math.max(dmin,20)/20;
+ let t0=performance.now(),wacht=3,af=false;
+ const tick=t=>{
+  if(my!==run)return;
+  const dt=Math.min((t-t0)/1000,.1);t0=t;
+  if(!af){
+   wacht-=dt;const px=midden(sp)[0];
+   for(const o of st){
+    const ok=onschuldig(o.v);o.v.classList.toggle('dood',ok);
+    if(ok||wacht>0)continue;
+    o.off+=snel*dt;o.v.style.translate=o.dir*o.off+'px 0';
+    if(Math.abs(midden(o.v)[0]-px)<44){
+     af=true;sp.classList.add('af');msg('💥 Game over! Een vijand heeft je geraakt. Nieuwe poging…','err');
+     setTimeout(()=>{if(my!==run)return;st.forEach(q=>{q.off=0;q.v.style.translate=''});sp.classList.remove('af');wacht=3;af=false;msg('')},2200);
+     break}}}
+  raf=requestAnimationFrame(tick)};
+ raf=requestAnimationFrame(tick)}
+function load(i){
+ cancelAnimationFrame(raf);run++;S.lvl=i;hn=0;const l=L[i];
+ $('#lt').textContent=l.t;$('#lx').innerHTML=l.x;
+ root.innerHTML='<style>'+BASIS+(l.css||'')+'</style><style id="u"></style><div class="arena">'+l.html+'</div>';
+ $('#css').value=l.start;apply();msg('');if(l.aanval)aanval();
+ $('#nx').hidden=true;$('#hintbox').hidden=true;$('#hb').textContent='💡 Hint';
+ dots();save()}
+function controleer(){
+ const e=L[S.lvl].chk(root);
+ if(e){msg('✗ '+e,'err');$('#nx').hidden=true;return}
+ const pts=hn===0?100:hn===1?75:25;
+ S.done[S.lvl]=Math.max(S.done[S.lvl],pts);save();dots();
+ if(S.done.every(v=>v)&&S.lvl===L.length-1){msg('🏆 Alle levels gehaald! Totaalscore: '+S.done.reduce((a,b)=>a+b,0)+' / '+L.length*100,'ok')}
+ else{msg('✓ Level gehaald! +'+pts+' punten','ok');if(S.lvl<L.length-1)$('#nx').hidden=false}}
+$('#css').addEventListener('input',apply);
+$('#css').addEventListener('keydown',e=>{
+ if(e.key==='Tab'){e.preventDefault();const t=e.target,s=t.selectionStart;t.setRangeText('  ',s,t.selectionEnd,'end');apply()}
+ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();controleer()}});
+$('#go').onclick=controleer;
+$('#rs').onclick=()=>{$('#css').value=L[S.lvl].start;apply();msg('')};
+$('#nx').onclick=()=>load(S.lvl+1);
+$('#dots').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)load(+b.dataset.i)};
+$('#hb').onclick=()=>{
+ hn++;const l=L[S.lvl],b=$('#hintbox');b.hidden=false;
+ if(hn===1){b.textContent='💡 '+l.hint+'\n(−25 punten)';$('#hb').textContent='Toon oplossing'}
+ else b.textContent='Oplossing (−50 punten):\n'+l.sol};
+load(Math.min(S.lvl,maxLvl()));
+</script>
+</body>
+</html>
